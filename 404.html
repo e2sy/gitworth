@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitWorth · redirecting…</title>
+<meta name="robots" content="noindex">
+<script>
+/* GitHub Pages pretty-URL shim: /u/<name> forwards to the SPA route */
+(function () {
+  var m = location.pathname.replace(/\/+$/, "").match(/\/u\/([A-Za-z0-9-]{1,39})$/);
+  if (m) { location.replace(location.origin + "/?u=/u/" + m[1]); return; }
+  location.replace(location.origin + "/");
+})();
+</script>
+</head>
+<body>
+<p style="font-family:sans-serif;padding:2rem">Redirecting to <a href="/">GitWorth</a>…</p>
+</body>
+</html>
