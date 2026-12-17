@@ -666,8 +666,17 @@ function apiHeaders(extra) {
   return h;
 }
 
+/* fetch with a hard abort timeout so one hanging third-party API can
+   never stall a lookup (deploy verification caught jogruber.de hanging). */
+function fetchT(url, opts, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms || 12000);
+  return fetch(url, Object.assign({}, opts || {}, { signal: ctl.signal }))
+    .finally(() => clearTimeout(timer));
+}
+
 async function gh(path, opts) {
-  const res = await fetch('https://api.github.com' + path, opts);
+  const res = await fetchT('https://api.github.com' + path, opts);
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const reset = Number(res.headers.get('x-ratelimit-reset') || 0);
@@ -685,7 +694,7 @@ async function fetchUser(login) {
 async function fetchStars(login) {
   let stars = 0, page = 1, capped = false, pages = 1;
   for (; page <= 10; page++) {
-    const res = await fetch('https://api.github.com/users/' + encodeURIComponent(login) +
+    const res = await fetchT('https://api.github.com/users/' + encodeURIComponent(login) +
       '/repos?per_page=100&type=owner&sort=pushed&page=' + page, { headers: apiHeaders() });
     if (!res.ok) {
       const reset = Number(res.headers.get('x-ratelimit-reset') || 0);
@@ -701,13 +710,13 @@ async function fetchStars(login) {
 }
 
 /* Contributions over the last 12 months. Chain: GraphQL (if token) →
-   jogruber API → rschristian calendar → unavailable (counts as 0). */
+   rschristian calendar → jogruber API → unavailable (counts as 0). */
 async function fetchContribs(login) {
   const cutoff = Date.now() - 365 * 86400000;
 
   if (CONFIG.githubToken) {
     try {
-      const res = await fetch('https://api.github.com/graphql', {
+      const res = await fetchT('https://api.github.com/graphql', {
         method: 'POST',
         headers: apiHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({
@@ -722,22 +731,22 @@ async function fetchContribs(login) {
     } catch (e) { /* fall through */ }
   }
   try {
-    const res = await fetch('https://github-contributions-api.jogruber.de/v4/' + encodeURIComponent(login) + '?y=last');
-    if (res.ok) {
-      const j = await res.json();
-      if (j && Array.isArray(j.contributions)) {
-        return { n: j.contributions.reduce((a, d) => a + (d.count || 0), 0), source: 'jogruber' };
-      }
-    }
-  } catch (e) { /* fall through */ }
-  try {
-    const res = await fetch('https://gh-calendar.rschristian.dev/user/' + encodeURIComponent(login));
+    const res = await fetchT('https://gh-calendar.rschristian.dev/user/' + encodeURIComponent(login));
     if (res.ok) {
       const j = await res.json();
       if (j && Array.isArray(j.contributions)) {
         let n = 0;
         for (const [d, c] of j.contributions) if (Date.parse(d) >= cutoff) n += c || 0;
         return { n, source: 'rschristian' };
+      }
+    }
+  } catch (e) { /* fall through */ }
+  try {
+    const res = await fetchT('https://github-contributions-api.jogruber.de/v4/' + encodeURIComponent(login) + '?y=last');
+    if (res.ok) {
+      const j = await res.json();
+      if (j && Array.isArray(j.contributions)) {
+        return { n: j.contributions.reduce((a, d) => a + (d.count || 0), 0), source: 'jogruber' };
       }
     }
   } catch (e) { /* fall through */ }
