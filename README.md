@@ -51,24 +51,49 @@ Current preset: header/footer link to **github.com/e2sy** and **t.me/ExploitArc*
 | `xHandle`        | Header "Follow @handle" link (empty → hidden)                      |
 | `coffeeUrl`      | "Buy me a coffee" link (empty → hidden)                            |
 | `githubToken`    | **Optional** — see warning below                                   |
+| `apiBase`        | **Optional** — URL of your own API proxy (see rate limits below)   |
 | `leaderboardRepo`| **Optional** — `'owner/repo'` for a shared leaderboard (see below)  |
 
 ## 3D animations
 
-- **Floating copper coin field** — a hand-rolled canvas 3D projector (no
-  libraries): coins spin through depth, drift upward, parallax with the
-  pointer. Auto-disabled for reduced-motion users and hidden on failure.
-- **Card tilt + glare** — the result card and podium cards lean in 3D toward
-  your cursor with a moving glare highlight (pointer devices only).
-- **Hero depth layers** — the headline lines sit at different `translateZ`
-  depths and lean with the mouse.
-- **Coin flip-in** — the worth figure flips into place like a struck coin on
-  every lookup.
-- **Scroll reveals** — sections rise in with a 3D rotate as they enter the
-  viewport.
+- **The 3D coin is a real button** — click it and it does a full coin flip
+  (`rotateY 360°` in 970ms, Web Animations API). While a lookup is running it
+  keeps flipping like the original's loading spinner.
+- **Cursor tilt + glint** — hovering the coin makes it lean toward the pointer
+  (up to 27°/35° with a .55s spring) while a shine sweep follows the cursor,
+  masked to the coin's silhouette.
+- **Floating** — the coin bobs and sways endlessly (7.5s loop) over a silk
+  smoke backdrop that slowly "breathes" (18s zoom loop).
+- **Finish recolor** — the Copper/Gold/Silver swatches recolor the coin AND
+  the smoke live via CSS filter chains (`--metal`), like the original.
+- **Equalizer button** — the header's animated bars toggle all motion.
+- **Card tilt + glare** — the result card leans in 3D toward the cursor with a
+  moving glare highlight (pointer devices only).
 
-All motion respects `prefers-reduced-motion`, and no 3D effect can block
-interaction (the canvas is `pointer-events: none`, behind the content).
+All motion respects `prefers-reduced-motion` and can be paused with the
+equalizer button in the header.
+
+## Rate limits — how lookups stay free
+
+GitHub's API allows **60 requests/hour per IP** without a token. A lookup
+needs 2–3 of those (user + repo pages), so a shared network can run dry.
+This build fights that on four levels, and offers a fifth:
+
+1. **Result cache** — each username's worth is cached in the visitor's
+   browser for 24 hours; repeat lookups cost zero API calls.
+2. **ETag conditional requests** — every GitHub response's ETag is stored;
+   re-checking a profile sends `If-None-Match` and GitHub answers
+   `304 Not Modified`, which does **not** count against the rate limit.
+3. **Lean pagination** — repo pages are capped at 3 (300 repos) without a
+   token, 10 with one.
+4. **Stale-serve** — if the limit is hit, a previously calculated username
+   still renders from cache with a "showing last calculated worth" notice
+   instead of a dead error.
+5. **Your own API proxy (the permanent fix)** — deploy the included
+   Cloudflare Worker (`../gitworth-worker/`) and set `apiBase` in CONFIG.
+   Then lookups leave the visitor's IP budget entirely: the Worker caches
+   popular profiles at the edge and can hold a read-only token server-side
+   (5,000 req/hour for everyone). See `gitworth-worker/README.md`.
 
 ## Tokens — read this before pasting anything
 
