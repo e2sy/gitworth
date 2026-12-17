@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitWorth · How much is your GitHub worth?</title>
+<meta name="description" content="Enter any GitHub username and get a playful dollar estimate from public stats: stars, contributions, followers and account age. Just for fun. No sign-up.">
+<meta property="og:title" content="GitWorth · How much is your GitHub worth?">
+<meta property="og:description" content="A playful dollar estimate for any GitHub profile, built from public stats. Just for fun. No sign-up.">
+<meta name="theme-color" content="#0d0a08">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230d0a08'/%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%23e7976a' stroke-width='2'/%3E%3Ctext x='16' y='21.5' font-family='Arial,sans-serif' font-size='15' font-weight='700' fill='%23ffad85' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300..700&display=swap">
+<style>
+/* ===== GitWorth — dark warm copper theme ===== */
+:root{
+  --bg:#0d0a08;
+  --bg-2:#130e0b;
+  --ink:#fff8f1;
+  --muted:#c0b9b4;
+  --faint:#8f867f;
+  --line:rgba(255,242,223,.22);
+  --line-soft:rgba(255,242,223,.10);
+  --accent:#ffad85;
+  --light:#ffedc7;
+  --card:rgba(255,255,255,.045);
+  --card-2:rgba(255,255,255,.08);
+  --danger:#ffb4a1;
+  --gutter:clamp(24px,5.55vw,120px);
+  /* metal finishes (copper default) */
+  --m1:#a25d39; --m2:#ffc79e; --m3:#ae5730; --m4:#e7976a;
+}
+html.finish-gold  { --m1:#be8731; --m2:#fff1aa; --m3:#c4943c; --m4:#f5dc87; }
+html.finish-silver{ --m1:#81889a; --m2:#fff;    --m3:#828895; --m4:#dedfed; }
+
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:hidden;overflow-x:clip}
+body{overflow-x:hidden;overflow-x:clip}
+body{
+  margin:0;
+  color:var(--ink);
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(1200px 620px at 78% -12%, rgba(226,140,84,.16), transparent 62%),
+    radial-gradient(900px 520px at -8% 22%, rgba(255,173,133,.07), transparent 58%),
+    linear-gradient(180deg, var(--bg-2), var(--bg) 46%);
+  font-family:"DM Sans","DM Sans Variable","Helvetica Neue",Helvetica,Arial,sans-serif;
+  letter-spacing:-.025em;
+  -webkit-font-smoothing:antialiased;
+  min-height:100svh;
+}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;height:auto}
+button{font:inherit;color:inherit;letter-spacing:inherit}
+h1,h2,p,dl,ol,ul,table{margin:0;padding:0}
+li{list-style:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-48px;z-index:60;background:var(--light);color:#241609;padding:10px 16px;border-radius:999px;font-size:14px;transition:top .2s}
+.skip:focus{top:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+.frame{width:min(calc(100% - 2*var(--gutter)), 1730px);margin-inline:auto}
+
+/* ===== top bar ===== */
+.topbar{position:sticky;top:0;z-index:40;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);background:rgba(13,10,8,.72);border-bottom:1px solid var(--line-soft)}
+.topbar-in{display:flex;align-items:center;gap:26px;padding:14px 0}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink)}
+.brand svg{color:var(--accent)}
+.topnav{display:flex;gap:22px;font-size:14px;color:var(--muted)}
+.topnav a:hover{color:var(--ink)}
+.topmeta{margin-left:auto;display:flex;align-items:center;gap:16px;font-size:14px}
+.meta-link{display:inline-flex;align-items:center;gap:6px;color:var(--muted);border-bottom:1px solid var(--line-soft);padding-bottom:1px}
+.meta-link svg{color:var(--accent)}
+.meta-link:hover{color:var(--ink);border-color:var(--accent)}
+
+/* ===== 3D background canvas ===== */
+.bg3d{position:fixed;inset:0;z-index:-1;width:100%;height:100%;display:block;pointer-events:none}
+main,header,footer{position:relative}
+
+/* ===== hero ===== */
+main{display:block;padding-bottom:clamp(40px,7vh,90px)}
+.hero{display:flex;flex-direction:column;align-items:flex-start;padding:clamp(44px,9.5vh,130px) 0 clamp(30px,5.2vh,80px);position:relative}
+.hero h1{font-size:clamp(47px,min(8.15vw,14.3vh),158px);font-weight:410;line-height:.94;letter-spacing:-.08em;margin-left:-.058em}
+.hero h1 span{display:block}
+.grad{
+  padding-right:.09em;
+  color:var(--accent);
+  background:linear-gradient(107deg,var(--light) -4%,var(--accent) 84%);
+  -webkit-text-fill-color:transparent;
+  -webkit-background-clip:text;background-clip:text;
+}
+.tagline{margin-top:18px;color:var(--muted);font-size:clamp(14px,1.6vw,17px)}
+.hero-error{margin-top:14px;color:var(--danger);font-size:14.5px}
+
+/* lookup pill */
+.lookup{width:min(42.8vw,585px);min-width:min(100%,420px);margin-top:clamp(30px,5.7vh,68px)}
+.lookup-form{
+  display:flex;align-items:center;
+  backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  background:linear-gradient(105deg,rgba(255,255,255,.07),rgba(255,255,255,.035)),rgba(14,11,9,.61);
+  border:1px solid rgba(255,242,223,.34);
+  border-radius:999px;padding:6px 6px 6px 20px;
+  transition:border-color .2s, box-shadow .2s;
+}
+.lookup-form:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px rgba(255,173,133,.12)}
+.lookup-form>svg{flex-shrink:0;color:var(--faint)}
+.lookup input{
+  letter-spacing:-.025em;background:transparent;border:0;outline:none;color:var(--ink);
+  flex:1;min-width:0;height:49px;margin:0 14px;font-size:17px;
+}
+.lookup input::placeholder{color:var(--faint)}
+.lookup .primary{
+  border:0;cursor:pointer;flex-shrink:0;height:47px;padding-inline:24px;border-radius:999px;
+  font-weight:600;font-size:15px;color:#241609;
+  background:linear-gradient(120deg,var(--m2),var(--m4));
+  transition:filter .2s, transform .05s;
+}
+.lookup .primary:hover{filter:brightness(1.06)}
+.lookup .primary:active{transform:scale(.985)}
+.lookup .primary[disabled]{opacity:.55;cursor:progress}
+.lookup.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.chips-label{font-size:12.5px;color:var(--faint);margin-right:2px}
+.chip{
+  cursor:pointer;background:var(--card);border:1px solid var(--line-soft);border-radius:999px;
+  padding:7px 14px;font-size:13.5px;color:var(--muted);transition:color .15s,border-color .15s;
+}
+.chip:hover{color:var(--ink);border-color:var(--accent)}
+
+.finish{display:flex;align-items:center;gap:9px;margin-top:16px}
+.swatch{
+  cursor:pointer;width:22px;height:22px;border-radius:50%;padding:0;border:2px solid transparent;
+  background:linear-gradient(120deg,#a25d39,#ffc79e 38%,#ae5730 71%,#e7976a);
+  transition:border-color .15s, transform .15s;
+}
+.swatch[data-finish="gold"]{background:linear-gradient(120deg,#be8731,#fff1aa 38%,#c4943c 73%,#f5dc87)}
+.swatch[data-finish="silver"]{background:linear-gradient(120deg,#81889a,#fff 38%,#828895 75%,#dedfed)}
+.swatch.is-active{border-color:var(--ink);transform:scale(1.12)}
+.swatch:focus-visible{outline-offset:3px}
+
+/* ===== result card ===== */
+.result{display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 0 56px;animation:reveal .7s cubic-bezier(.23,.78,.23,1) backwards}
+@keyframes reveal{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.result-card{
+  width:min(100%,620px);
+  background:linear-gradient(168deg,rgba(255,255,255,.075),rgba(255,255,255,.02) 55%),rgba(14,11,9,.72);
+  border:1px solid var(--line);border-radius:26px;
+  padding:clamp(22px,4vw,34px);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 24px 70px rgba(0,0,0,.4);
+}
+.rc-head{display:flex;align-items:center;gap:16px}
+.rc-avatar{width:74px;height:74px;border-radius:50%;border:1px solid var(--line);background:var(--card)}
+.rc-id{min-width:0;flex:1}
+.rc-name{font-weight:700;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-login{color:var(--muted);font-size:14.5px;margin-top:3px}
+.rc-ext{display:flex;align-items:center;gap:5px;font-size:13.5px;color:var(--muted);white-space:nowrap;border-bottom:1px solid var(--line-soft);padding-bottom:1px}
+.rc-ext:hover{color:var(--ink);border-color:var(--accent)}
+
+.rc-worth{
+  margin-top:26px;display:flex;align-items:baseline;gap:2px;justify-content:center;
+  font-weight:430;letter-spacing:-.045em;line-height:1;
+  font-variant-numeric:tabular-nums;
+  font-size:clamp(56px,9vw,86px);
+  color:var(--m4);
+}
+.rc-worth .fig{
+  background:linear-gradient(120deg,var(--m1),var(--m2) 38%,var(--m3) 71%,var(--m4));
+  -webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;
+}
+.rc-worth .cur{font-size:.52em;color:var(--m4);font-weight:500}
+.rc-sub{text-align:center;color:var(--faint);font-size:13.5px;margin-top:10px}
+.rc-sub b{color:var(--accent);font-weight:600}
+
+.rc-break{margin-top:26px;border-top:1px solid var(--line-soft)}
+.rc-break>div{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:11px 2px;border-bottom:1px solid var(--line-soft)}
+.rc-break dt{color:var(--muted);font-size:14.5px}
+.rc-break dt small{display:block;color:var(--faint);font-size:12px;margin-top:2px;letter-spacing:0}
+.rc-break dd{font-variant-numeric:tabular-nums;font-weight:600;font-size:15.5px;white-space:nowrap}
+.rc-break dd.total{color:var(--accent)}
+
+.rc-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.stat{
+  display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--muted);
+  background:var(--card);border:1px solid var(--line-soft);border-radius:999px;padding:7px 13px;
+  font-variant-numeric:tabular-nums;
+}
+.stat svg{color:var(--accent);flex-shrink:0}
+.stat b{color:var(--ink);font-weight:600}
+
+.rc-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:22px}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;
+  border-radius:999px;padding:11px 19px;font-size:14px;font-weight:600;border:1px solid transparent;
+  transition:filter .15s, color .15s, border-color .15s;
+}
+.btn-solid{background:linear-gradient(120deg,var(--m2),var(--m4));color:#241609}
+.btn-solid:hover{filter:brightness(1.06)}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+.btn-ghost:hover{color:var(--ink);border-color:var(--accent)}
+.rc-cached{color:var(--faint);font-size:12.5px}
+.rc-note{margin-top:14px;color:var(--faint);font-size:12.5px;line-height:1.5}
+.rc-note.warn{color:var(--danger)}
+
+.noscript{margin:18px 0;color:var(--danger);font-size:15px}
+
+/* profile mode: hero compacts */
+body.profile .hero{padding:clamp(30px,5vh,60px) 0 8px}
+body.profile .hero h1{font-size:clamp(34px,4.6vw,64px)}
+body.profile .tagline,body.profile .chips,body.profile .finish{display:none}
+body.profile .hero-error{display:none}
+body.profile .lookup{margin-top:22px;width:min(100%,510px)}
+body.profile .lookup input{font-size:16px;height:44px}
+body.profile .lookup .primary{height:40px;padding-inline:18px;font-size:14px}
+
+/* ===== challenge ===== */
+.challenge{
+  display:grid;grid-template-columns:1.25fr .9fr;gap:clamp(24px,4vw,70px);align-items:center;
+  border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);
+  padding:clamp(34px,5.5vw,64px) 0;
+}
+.ch-copy h2{font-size:clamp(34px,4.6vw,60px);font-weight:410;line-height:1.02;letter-spacing:-.06em}
+.ch-copy p{color:var(--muted);font-size:15.5px;line-height:1.55;margin-top:14px;max-width:44ch}
+.ch-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.ch-avatars{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.ch-avatars button{
+  cursor:pointer;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);
+  width:52px;height:52px;overflow:hidden;transition:border-color .15s, transform .15s;
+}
+.ch-avatars button:hover{border-color:var(--accent);transform:translateY(-2px)}
+.ch-avatars img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ===== leaderboard ===== */
+.board{padding:clamp(40px,6vw,76px) 0 8px}
+.board-head h2{font-size:clamp(30px,3.6vw,44px);font-weight:410;letter-spacing:-.05em}
+.board-note{color:var(--faint);font-size:13.5px;margin-top:8px}
+
+.podium{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}
+.podium li a{
+  display:flex;flex-direction:column;align-items:flex-start;gap:10px;position:relative;
+  background:linear-gradient(168deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),rgba(14,11,9,.6);
+  border:1px solid var(--line-soft);border-radius:20px;padding:18px;
+  transition:border-color .2s, transform .2s;
+}
+.podium li a:hover{border-color:var(--accent);transform:translateY(-2px)}
+.podium .crown{position:absolute;top:16px;right:16px;color:var(--accent)}
+.podium img{width:74px;height:74px;border-radius:50%;border:1px solid var(--line)}
+.podium .p-user{color:var(--muted);font-size:14px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.podium strong{font-size:clamp(22px,2.4vw,30px);font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.podium .step{
+  align-self:flex-end;font-size:clamp(40px,4.4vw,58px);font-weight:410;line-height:1;letter-spacing:-.06em;
+  color:var(--accent);
+  background:linear-gradient(120deg,var(--light) -4%,var(--accent) 84%);
+  -webkit-text-fill-color:transparent;-webkit-background-clip:text;background-clip:text;
+}
+
+.rank-list{
+  display:grid;grid-template-columns:1fr 1fr;gap:2px 34px;margin-top:22px;
+  counter-reset:none;
+}
+.rank-list li a{
+  display:flex;align-items:center;gap:10px;padding:9px 6px;border-radius:12px;
+  font-size:14px;transition:background .15s;
+}
+.rank-list li a:hover{background:var(--card)}
+.rank-list .rk{color:var(--faint);font-variant-numeric:tabular-nums;min-width:34px;font-size:13px}
+.rank-list img{width:26px;height:26px;border-radius:50%;flex-shrink:0}
+.rank-list .lu{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-list li a:hover .lu{color:var(--ink)}
+.rank-list .you-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.rank-list strong{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.rank-list .arr{color:var(--faint);flex-shrink:0;opacity:.7}
+.board-foot{color:var(--faint);font-size:12.5px;margin-top:22px}
+
+/* ===== how it works ===== */
+.how{border-top:1px solid var(--line-soft);padding-top:clamp(34px,5vw,60px);margin-top:clamp(36px,6vw,70px);max-width:720px}
+.how h2{font-size:clamp(28px,3.4vw,40px);font-weight:410;letter-spacing:-.05em}
+.how p{color:var(--muted);font-size:15px;line-height:1.6;margin-top:14px}
+.how-table{width:100%;border-collapse:collapse;margin-top:20px;background:var(--card);border:1px solid var(--line-soft);border-radius:14px;overflow:hidden}
+.how-table th{text-align:left;color:var(--muted);font-weight:500;font-size:14.5px}
+.how-table td{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:600;font-size:14.5px}
+.how-table th,.how-table td{padding:12px 16px;border-top:1px solid var(--line-soft)}
+.how-table tr:first-child th,.how-table tr:first-child td{border-top:0}
+.how .privacy{color:var(--faint);font-size:13px}
+
+/* ===== footer ===== */
+.foot{border-top:1px solid var(--line-soft);margin-top:clamp(40px,7vw,80px);padding-top:26px}
+.foot-credit{color:var(--muted);font-size:14px}
+.foot-credit a{color:var(--accent)}
+.foot-privacy{color:var(--faint);font-size:12.5px;line-height:1.6;margin-top:10px;max-width:760px}
+
+/* ===== 3D motion: tilt cards, glare, reveals, coin flip ===== */
+.result-card{
+  position:relative;
+  transform-style:preserve-3d;
+  transition:transform .18s cubic-bezier(.2,.7,.3,1);
+  will-change:transform;
+}
+.result-card::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(520px circle at var(--gx,50%) var(--gy,50%), rgba(255,199,158,.16), transparent 46%);
+  opacity:0;transition:opacity .25s;
+}
+.result-card.tilting::after{opacity:1}
+.podium li a{transform-style:preserve-3d;transition:border-color .2s, transform .25s cubic-bezier(.2,.7,.3,1)}
+.ch-avatars button,.swatch{transition:border-color .15s, transform .25s cubic-bezier(.2,.7,.3,1)}
+
+/* hero headline: gentle 3D depth layers */
+.hero{perspective:1100px}
+.hero h1{transform-style:preserve-3d}
+.hero h1 span{transition:transform .4s cubic-bezier(.2,.7,.3,1);transform-style:preserve-3d}
+.hero h1 span:nth-child(1){transform:translateZ(28px)}
+.hero h1 span:nth-child(2){transform:translateZ(52px)}
+.hero h1 span:nth-child(3){transform:translateZ(80px)}
+.hero h1 span.grad{background-clip:text !important}
+
+/* worth figure flips in like a struck coin */
+@keyframes coinflip{
+  from{transform:perspective(700px) rotateX(88deg) scale(.9);opacity:0}
+  60%{opacity:1}
+  to{transform:perspective(700px) rotateX(0deg) scale(1);opacity:1}
+}
+.rc-worth{transform-style:preserve-3d}
+.rc-worth.anim{animation:coinflip .85s cubic-bezier(.2,.75,.25,1) both}
+
+/* scroll reveals (class added by JS, so no-JS visitors never lose content) */
+.sect{opacity:0;transform:perspective(900px) rotateX(7deg) translateY(26px);
+  transition:opacity .75s cubic-bezier(.2,.7,.3,1), transform .75s cubic-bezier(.2,.7,.3,1)}
+.sect.in{opacity:1;transform:none}
+
+/* podium step numbers float */
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.podium .step{animation:floaty 5.2s ease-in-out infinite}
+.podium li:nth-child(2) .step{animation-delay:.7s}
+.podium li:nth-child(3) .step{animation-delay:1.3s}
+
+
+/* ===== toast + admin bar ===== */
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:70;
+  background:#241a12;color:var(--ink);border:1px solid var(--line);border-radius:999px;
+  padding:11px 20px;font-size:14px;box-shadow:0 12px 34px rgba(0,0,0,.5);max-width:min(92vw,480px);
+}
+.adminbar{
+  position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:65;
+  width:min(94vw,560px);background:#1c130d;border:1px solid var(--line);border-bottom:0;
+  border-radius:16px 16px 0 0;padding:14px 16px;font-size:13px;box-shadow:0 -12px 40px rgba(0,0,0,.45);
+}
+.adminbar h3{font-size:13px;font-weight:600;margin:0 0 8px}
+.adminbar p{color:var(--faint);font-size:12px;margin:6px 0 0;line-height:1.5}
+.adminbar .ab-row{display:flex;gap:8px;margin-top:8px}
+.adminbar input{
+  flex:1;min-width:0;background:var(--card);border:1px solid var(--line-soft);border-radius:10px;
+  color:var(--ink);padding:9px 12px;font-size:12.5px;letter-spacing:0;
+}
+.adminbar input:focus{outline:none;border-color:var(--accent)}
+.adminbar .btn{padding:8px 14px;font-size:12.5px;border-radius:10px}
+.adminbar .ab-status{margin-top:8px;color:var(--accent);font-size:12px;min-height:1em}
+.adminbar .ab-close{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--faint);cursor:pointer;font-size:16px;padding:4px}
+
+/* ===== responsive ===== */
+@media (max-width: 860px){
+  .challenge{grid-template-columns:1fr}
+  .podium{grid-template-columns:1fr}
+  .podium li a{flex-direction:row;align-items:center}
+  .podium .step{margin-left:auto;align-self:center}
+  .topnav a:not(:first-child){display:none}
+}
+@media (max-width: 640px){
+  :root{--gutter:20px}
+  .meta-link span{display:none}
+  .topmeta{gap:14px}
+  .hero{perspective:800px}
+  .hero h1 span:nth-child(1){transform:translateZ(8px)}
+  .hero h1 span:nth-child(2){transform:translateZ(16px)}
+  .hero h1 span:nth-child(3){transform:translateZ(26px)}
+  .hero{padding-top:34px}
+  .lookup{min-width:100%}
+  .lookup input{height:44px;font-size:16px}
+  .lookup .primary{height:42px;padding-inline:18px;font-size:14px}
+  .rank-list{grid-template-columns:1fr;gap:0}
+  .rc-ext span{display:none}
+  .rc-head{flex-wrap:wrap}
+  .topmeta{gap:12px}
+}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001s !important;transition-duration:.001s !important}
+}
+</style>
+
+</head>
+<body>
+<canvas class="bg3d" id="bg3d" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="frame topbar-in">
+    <a class="brand" href="#top" aria-label="GitWorth home">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M14.6 9.2a3.2 3.2 0 1 0 0 5.6M7.5 12h4.3"/></svg>
+      <span>GitWorth</span>
+    </a>
+    <nav class="topnav" aria-label="Site">
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <div class="topmeta" id="topmeta">
+      <a class="meta-link" id="gh-link" href="#" target="_blank" rel="noopener" aria-label="GitWorth on GitHub" hidden>
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span>GitHub</span>
+      </a>
+      <a class="meta-link" id="tg-link" href="#" target="_blank" rel="noopener" aria-label="GitWorth on Telegram" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.03.014-.14-.052-.198s-.174-.037-.249-.021c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+        <span>Telegram</span>
+      </a>
+      <a class="meta-link" id="x-link" href="#" target="_blank" rel="noopener" hidden>Follow</a>
+      <a class="meta-link" id="coffee-link" href="#" target="_blank" rel="noopener" hidden>Buy me a coffee</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="frame" style="--gutter:clamp(24px,5.55vw,120px)">
+
+  <!-- ============ HERO + LOOKUP ============ -->
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <h1 id="hero-title"><span>How much is</span><span>your GitHub</span><span class="grad">worth?</span></h1>
+    <p class="tagline">Just for fun. No sign-up. Public stats in, playful price out.</p>
+
+    <div class="lookup" id="hero-lookup">
+      <form class="lookup-form" id="lookup-form" autocomplete="off">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></svg>
+        <label class="sr-only" for="username-input">GitHub username</label>
+        <input id="username-input" name="username" type="text" placeholder="GitHub username" maxlength="39"
+               spellcheck="false" autocapitalize="none" autocorrect="off" enterkeyhint="go">
+        <button class="primary" type="submit">Calculate</button>
+      </form>
+      <div class="chips" id="chips">
+        <span class="chips-label">Try</span>
+        <button class="chip" type="button" data-user="torvalds">@torvalds</button>
+        <button class="chip" type="button" data-user="karpathy">@karpathy</button>
+        <button class="chip" type="button" data-user="gaearon">@gaearon</button>
+      </div>
+      <div class="finish" id="finish" role="group" aria-label="Card finish">
+        <span class="chips-label">Finish</span>
+        <button class="swatch is-active" type="button" data-finish="copper" aria-pressed="true" aria-label="Use copper finish" title="Copper"></button>
+        <button class="swatch" type="button" data-finish="gold" aria-pressed="false" aria-label="Use gold finish" title="Gold"></button>
+        <button class="swatch" type="button" data-finish="silver" aria-pressed="false" aria-label="Use silver finish" title="Silver"></button>
+      </div>
+    </div>
+
+    <p class="hero-error" id="hero-error" role="alert" hidden></p>
+  </section>
+
+  <!-- ============ RESULT CARD ============ -->
+  <section class="result" id="result" aria-live="polite" hidden>
+    <div class="result-card" id="result-card">
+      <div class="rc-head">
+        <img class="rc-avatar" id="rc-avatar" alt="" width="74" height="74" loading="lazy" decoding="async">
+        <div class="rc-id">
+          <p class="rc-name" id="rc-name">&nbsp;</p>
+          <p class="rc-login" id="rc-login">&nbsp;</p>
+        </div>
+        <a class="rc-ext" id="rc-ext" href="#" target="_blank" rel="noopener">
+          View on GitHub
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+      </div>
+
+      <div class="rc-worth" id="rc-worth">
+        <span class="cur">$</span><span class="fig" id="rc-fig">0</span>
+      </div>
+      <p class="rc-sub" id="rc-sub">estimated worth</p>
+
+      <dl class="rc-break" id="rc-break"></dl>
+
+      <div class="rc-stats" id="rc-stats"></div>
+
+      <div class="rc-actions">
+        <button class="btn btn-solid" type="button" id="btn-share">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0-12L8 7m4-4 4 4"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+          Share card
+        </button>
+        <button class="btn btn-ghost" type="button" id="btn-copy">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          Copy result
+        </button>
+        <button class="btn btn-ghost" type="button" id="btn-recheck">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg>
+          Re-check
+        </button>
+        <span class="rc-cached" id="rc-cached" hidden></span>
+      </div>
+
+      <p class="rc-note" id="rc-note" hidden></p>
+    </div>
+  </section>
+
+  <noscript><p class="noscript">GitWorth needs JavaScript to pull public GitHub stats and compute your worth.</p></noscript>
+
+  <!-- ============ CHALLENGE ============ -->
+  <section class="challenge" aria-labelledby="ch-title">
+    <div class="ch-copy">
+      <h2 id="ch-title">Can you beat<br>torvalds?</h2>
+      <p>Compare your GitHub worth with the creator of Linux. Then share your card and challenge a friend.</p>
+      <div class="ch-actions">
+        <button class="btn btn-solid" type="button" id="btn-check">Check my worth</button>
+        <a class="btn btn-ghost" href="#how">How it works</a>
+      </div>
+    </div>
+    <div class="ch-pick">
+      <p class="chips-label">Pick a profile to explore</p>
+      <div class="ch-avatars" id="ch-avatars"></div>
+    </div>
+  </section>
+
+  <!-- ============ LEADERBOARD ============ -->
+  <section class="board" id="leaderboard" aria-labelledby="board-title">
+    <div class="board-head">
+      <h2 id="board-title">Leaderboard</h2>
+      <p class="board-note">Top 100 by worth · Featured profiles and lookups</p>
+    </div>
+    <ol class="podium" id="podium"></ol>
+    <ol class="rank-list" id="rank-list" start="4"></ol>
+    <p class="board-foot" id="board-foot"></p>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section class="how" id="how" aria-labelledby="how-title">
+    <h2 id="how-title">How it works</h2>
+    <p>Enter any GitHub username. GitWorth looks at public stats and puts a playful price on the profile — no sign-in, nothing stored about you.</p>
+    <table class="how-table">
+      <tbody>
+        <tr><th scope="row">Starting value</th><td>$4,375</td></tr>
+        <tr><th scope="row">Repository stars</th><td>$1,312.50 × √stars</td></tr>
+        <tr><th scope="row">Contributions</th><td>$700 × √contributions</td></tr>
+        <tr><th scope="row">Followers</th><td>$1,050 × √followers</td></tr>
+        <tr><th scope="row">Account age</th><td>$2,187.50 × years</td></tr>
+      </tbody>
+    </table>
+    <p>Only stars on the profile's own public repos count — forked repos are excluded. “Contributions” is everything on the GitHub calendar over the last 12 months.</p>
+    <p>Each part is rounded to the nearest 25 cents; the total is shown in whole dollars. Public data is cached for 24 hours before a profile is refreshed.</p>
+    <p>The board ranks featured profiles and successful lookups by their latest worth. Ties go in username order. Only the top 100 appear on the board, but every profile gets a rank.</p>
+    <p class="privacy">Lookups save only the profile's username and latest score — never who looked it up.</p>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="foot">
+    <p class="foot-credit" id="foot-credit"></p>
+    <p class="foot-privacy">Just for fun. No sign-up. Public GitHub data is cached for 24 hours. Lookups add only a username and score to the board — not who looked it up. Not affiliated with GitHub.</p>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="adminbar" id="adminbar" hidden></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   GitWorth — a playful GitHub profile worth calculator (static site)
+   Inspired by GitWorth by Avinash (my.gitworth.workers.dev). Same formula:
+     worth = $4,375 + $1,312.50·√stars + $700·√contributions
+             + $1,050·√followers + $2,187.50·years
+   Each part rounded to the nearest 25 cents; total shown in whole dollars.
+   ===================================================================== */
+
+/* ------------------------- SITE CONFIG (edit me) ---------------------- */
+const CONFIG = {
+  /* Profile shown in the header + "Built by" footer credit. '' hides.    */
+  ownerName: 'e2sy',
+  ownerUrl: 'https://github.com/e2sy',
+  /* Telegram link in the header + footer. '' hides it.                   */
+  telegramUrl: 'https://t.me/ExploitArc',
+  /* X / Twitter handle shown in the header ("Follow @handle"). '' hides. */
+  xHandle: 'mayankbhaskarr',
+  /* "Buy me a coffee" URL. '' hides the link.                            */
+  coffeeUrl: '',
+  /* OPTIONAL: a fine-grained GitHub token with READ-ONLY access to public
+     data, to raise the API limit from 60 to 5,000 requests/hour.
+     WARNING: anything placed here is visible to every visitor of the page.
+     Use a token scoped to public repo read access ONLY — never a token
+     that can write to your account.                                      */
+  githubToken: '',
+  /* OPTIONAL shared leaderboard: 'owner/repo' of a PUBLIC GitHub repo
+     whose leaderboard.json acts as the shared board. Visitors read it;
+     you (the owner) push updates from your own browser via ?admin=1
+     with a token stored only in your browser's localStorage.             */
+  leaderboardRepo: ''
+};
+/* ---------------------------------------------------------------------- */
+
+const SEED = [{"u":"karpathy","w":1508153},{"u":"torvalds","w":1369786},{"u":"f","w":795506},{"u":"sharkdp","w":720537},{"u":"adrianhajdin","w":719797},{"u":"gaearon","w":660369},{"u":"antirez","w":656412},{"u":"poteto","w":654855},{"u":"x1xhlol","w":643917},{"u":"hiteshchoudhary","w":632328},{"u":"antfu","w":628879},{"u":"theprimeagen","w":606528},{"u":"claude","w":596619},{"u":"felixonmars","w":571096},{"u":"t3dotgg","w":541500},{"u":"xtekky","w":463304},{"u":"tiangolo","w":451232},{"u":"p-e-w","w":436089},{"u":"mojombo","w":381548},{"u":"hkirat","w":373453},{"u":"erkamyaman","w":333099},{"u":"remorses","w":330786},{"u":"joshwcomeau","w":325375},{"u":"slavingia","w":303034},{"u":"zachlatta","w":290128},{"u":"theorcdev","w":280120},{"u":"andyrewlee","w":276614},{"u":"zortos293","w":267821},{"u":"makazhanalpamys","w":265176},{"u":"yusukebe","w":258027},{"u":"c9s","w":254320},{"u":"felixkratz","w":252418},{"u":"tecmarco10","w":246365},{"u":"khuedoan","w":232804},{"u":"adityatelange","w":227027},{"u":"vinayakkulkarni","w":224804},{"u":"jlitola","w":221042},{"u":"arhmnsh","w":220571},{"u":"rhyssullivan","w":216725},{"u":"seuros","w":207576},{"u":"rajnandan1","w":207093},{"u":"vitalik","w":206873},{"u":"azathothas","w":202396},{"u":"xevrion","w":198448},{"u":"jovidecroock","w":197736},{"u":"benjamin-shih","w":197551},{"u":"dankamongmen","w":196166},{"u":"marclou","w":194865},{"u":"sentriz","w":189015},{"u":"kalyanm45","w":188731},{"u":"pawurb","w":187803},{"u":"selemondev","w":184810},{"u":"akashrajpurohit","w":180075},{"u":"khaneliman","w":177840},{"u":"growlyx","w":177665},{"u":"gazijarin","w":177636},{"u":"ayush-that","w":177099},{"u":"starc007","w":176727},{"u":"typester","w":176288},{"u":"pulkitxm","w":171228},{"u":"ericc-ch","w":169873},{"u":"megh-bari","w":166807},{"u":"naufaldi","w":166595},{"u":"hridaya423","w":164437},{"u":"qaidvoid","w":163523},{"u":"akshaym21","w":161892},{"u":"makisuo","w":158370},{"u":"ritonchain","w":156820},{"u":"ni5arga","w":156251},{"u":"nyxiereal","w":155461},{"u":"gchahal1982","w":154920},{"u":"debba","w":151994},{"u":"soumyadip007","w":149843},{"u":"buffarete","w":148375},{"u":"blacksheap","w":144257},{"u":"hazlijohar95","w":144199},{"u":"eldadfux","w":143824},{"u":"santoshyadavdev","w":143587},{"u":"tokenbender","w":143008},{"u":"bjeanes","w":142665},{"u":"pzzaworks","w":141578},{"u":"hexafield","w":139874},{"u":"rajaniraiyn","w":139653},{"u":"tanmoysrt","w":137655},{"u":"ikwerre-dev","w":135748},{"u":"wock9000","w":135560},{"u":"benrobo","w":133817},{"u":"kasem-sm","w":133775},{"u":"bimsina","w":133637},{"u":"swamimalode07","w":132940},{"u":"timonwa","w":132443},{"u":"1337xcode","w":131953},{"u":"patel230","w":131424},{"u":"gera2ld","w":131208},{"u":"besoeasy","w":130524},{"u":"skvark","w":130103},{"u":"nushsys","w":129521},{"u":"devsargam","w":127917},{"u":"jaywebtech","w":126279},{"u":"goums","w":125903}];
+
+/* ------------------------------ helpers ------------------------------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r25 = (v) => Math.round(v * 4) / 4;
+const sqrt = Math.sqrt;
+const YEAR_MS = 31557600000; /* 365.25 days */
+
+const PRICES = { start: 4375, stars: 1312.5, contrib: 700, followers: 1050, age: 2187.5 };
+
+function fmtInt(n) { return Math.round(n).toLocaleString('en-US'); }
+function fmtMoney(n) { return '$' + fmtInt(n); }
+function fmtMoneyCents(n) {
+  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+}
+function fmtShort(n) {
+  if (n >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e4) return '$' + (n / 1e3).toFixed(2) + 'K';
+  return '$' + fmtInt(n);
+}
+function fmtTime(ts) { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+
+const ICON = {
+  star: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.9 6.7 19.6l1.1-5.8L3.5 9.7l5.9-.8z"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 2.8V6M16 2.8V6"/></svg>',
+  users: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.4"/><path d="M3.5 20c.6-3.4 2.8-5.2 5.5-5.2s4.9 1.8 5.5 5.2M15.5 5.6a3.4 3.4 0 0 1 0 5.9M17.6 14.9c1.7.8 2.7 2.4 3 5.1"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.4 2.1"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>',
+  crown: '<svg class="crown" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>'
+};
+
+/* ------------------------------ storage ------------------------------- */
+const store = {
+  get(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
+};
+const CACHE_TTL = 24 * 3600 * 1000;
+const cacheKey = (login) => 'gw_cache:' + login.toLowerCase();
+const getCache = (login) => { const c = store.get(cacheKey(login), null); return c && (Date.now() - c.t) < CACHE_TTL ? c : null; };
+
+function localBoard() { return store.get('gw_board', []); }
+function upsertLocal(login, worth) {
+  const lo = login.toLowerCase();
+  const b = localBoard().filter((e) => e.u.toLowerCase() !== lo);
+  b.push({ u: login, w: worth, t: Date.now() });
+  store.set('gw_board', b.slice(-200));
+}
+
+/* --------------------------- worth formula ---------------------------- */
+function computeWorth(raw) {
+  const years = Math.max(0, (Date.now() - Date.parse(raw.createdAt)) / YEAR_MS);
+  const parts = {
+    start: r25(PRICES.start),
+    stars: r25(PRICES.stars * sqrt(raw.stars)),
+    contrib: r25(PRICES.contrib * sqrt(raw.contribs)),
+    followers: r25(PRICES.followers * sqrt(raw.followers)),
+    age: r25(PRICES.age * years)
+  };
+  const total = Math.round(parts.start + parts.stars + parts.contrib + parts.followers + parts.age);
+  return { total, parts, years, raw };
+}
+
+/* ------------------------------ GitHub API ---------------------------- */
+class ApiError extends Error {
+  constructor(status, reset, data) { super('GitHub API ' + status); this.status = status; this.reset = reset || 0; this.data = data; }
+}
+
+function apiHeaders(extra) {
+  const h = Object.assign({ Accept: 'application/vnd.github+json' }, extra || {});
+  if (CONFIG.githubToken) h.Authorization = 'Bearer ' + CONFIG.githubToken;
+  return h;
+}
+
+async function gh(path, opts) {
+  const res = await fetch('https://api.github.com' + path, opts);
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const reset = Number(res.headers.get('x-ratelimit-reset') || 0);
+    throw new ApiError(res.status, reset, data);
+  }
+  return data;
+}
+
+async function fetchUser(login) {
+  return gh('/users/' + encodeURIComponent(login));
+}
+
+/* Sum stargazers over the user's own public repos (forks excluded).
+   Walks pagination up to 10 pages (1,000 repos) — plenty for a fun score. */
+async function fetchStars(login) {
+  let stars = 0, page = 1, capped = false, pages = 1;
+  for (; page <= 10; page++) {
+    const res = await fetch('https://api.github.com/users/' + encodeURIComponent(login) +
+      '/repos?per_page=100&type=owner&sort=pushed&page=' + page, { headers: apiHeaders() });
+    if (!res.ok) {
+      const reset = Number(res.headers.get('x-ratelimit-reset') || 0);
+      throw new ApiError(res.status, reset, null);
+    }
+    const repos = await res.json();
+    for (const r of repos) if (!r.fork) stars += r.stargazers_count || 0;
+    if (repos.length < 100) break;
+    if (page === 10) capped = true;
+    pages++;
+  }
+  return { stars, capped, pages };
+}
+
+/* Contributions over the last 12 months. Chain: GraphQL (if token) →
+   jogruber API → rschristian calendar → unavailable (counts as 0). */
+async function fetchContribs(login) {
+  const cutoff = Date.now() - 365 * 86400000;
+
+  if (CONFIG.githubToken) {
+    try {
+      const res = await fetch('https://api.github.com/graphql', {
+        method: 'POST',
+        headers: apiHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          query: 'query($l:String!){user(login:$l){contributionsCollection{contributionCalendar{totalContributions}}}}',
+          variables: { l: login }
+        })
+      });
+      const j = await res.json();
+      const n = j && j.data && j.data.user && j.data.user.contributionsCollection &&
+        j.data.user.contributionsCollection.contributionCalendar.totalContributions;
+      if (Number.isFinite(n)) return { n, source: 'graphql' };
+    } catch (e) { /* fall through */ }
+  }
+  try {
+    const res = await fetch('https://github-contributions-api.jogruber.de/v4/' + encodeURIComponent(login) + '?y=last');
+    if (res.ok) {
+      const j = await res.json();
+      if (j && Array.isArray(j.contributions)) {
+        return { n: j.contributions.reduce((a, d) => a + (d.count || 0), 0), source: 'jogruber' };
+      }
+    }
+  } catch (e) { /* fall through */ }
+  try {
+    const res = await fetch('https://gh-calendar.rschristian.dev/user/' + encodeURIComponent(login));
+    if (res.ok) {
+      const j = await res.json();
+      if (j && Array.isArray(j.contributions)) {
+        let n = 0;
+        for (const [d, c] of j.contributions) if (Date.parse(d) >= cutoff) n += c || 0;
+        return { n, source: 'rschristian' };
+      }
+    }
+  } catch (e) { /* fall through */ }
+  return { n: 0, source: null };
+}
+
+/* --------------------------- board (leaderboard) ---------------------- */
+let sharedBoard = []; /* fetched from CONFIG.leaderboardRepo, if any */
+
+function mergedBoard() {
+  const map = new Map();
+  const put = (u, w, t, you) => {
+    const k = u.toLowerCase();
+    const prev = map.get(k);
+    if (!prev || t >= prev.t) map.set(k, { u: u, w: w, t: t, you: you || (prev && prev.you) });
+  };
+  for (const e of SEED) put(e.u, e.w, 0, false);
+  for (const e of sharedBoard) put(e.u, e.w, e.t || 1, false);
+  for (const e of localBoard()) put(e.u, e.w, e.t || 1, true);
+  return [...map.values()].sort((a, b) => b.w - a.w || a.u.toLowerCase().localeCompare(b.u.toLowerCase()));
+}
+
+function renderBoard() {
+  const board = mergedBoard();
+  const top = board.slice(0, 100);
+  const podium = $('podium');
+  const list = $('rank-list');
+
+  podium.innerHTML = top.slice(0, 3).map((e, i) => {
+    const place = i + 1;
+    return '<li><a href="#/u/' + esc(e.u) + '" title="' + esc(e.u) + ' · ' + fmtMoney(e.w) + '">' +
+      (place === 1 ? ICON.crown : '') +
+      '<img alt="" loading="lazy" width="74" height="74" decoding="async" src="https://github.com/' + esc(e.u) + '.png?size=140">' +
+      '<span class="p-user">@' + esc(e.u) + '</span>' +
+      '<strong>' + fmtShort(e.w) + '</strong>' +
+      '<span class="step" aria-hidden="true">' + place + '</span></a></li>';
+  }).join('');
+
+  list.innerHTML = top.slice(3).map((e) => {
+    const rank = board.indexOf(e) + 1;
+    return '<li><a href="#/u/' + esc(e.u) + '"><span class="rk">#' + rank + '</span>' +
+      '<img alt="" loading="lazy" width="26" height="26" decoding="async" src="https://github.com/' + esc(e.u) + '.png?size=52">' +
+      '<span class="lu">@' + esc(e.u) + '</span>' +
+      (e.you ? '<span class="you-dot" title="One of your lookups"></span>' : '') +
+      '<strong>' + fmtMoney(e.w) + '</strong>' +
+      '<span class="arr" aria-hidden="true">' + ICON.arrow + '</span></a></li>';
+  }).join('');
+
+  const foot = [];
+  foot.push('Featured seed board + recent lookups. New lookups join the board; ties go in username order.');
+  if (CONFIG.leaderboardRepo) foot.push('Shared board synced from ' + esc(CONFIG.leaderboardRepo) + '.');
+  if (!CONFIG.leaderboardRepo && localBoard().length) foot.push('Your lookups are kept in this browser (marked with a dot).');
+  $('board-foot').innerHTML = foot.join(' ');
+
+  podium.querySelectorAll('a').forEach((a) => attachTilt(a, 4));
+
+  return board;
+}
+
+function rankInBoard(login, worth) {
+  const board = mergedBoard();
+  const lo = login.toLowerCase();
+  let rank = 1;
+  for (const e of board) {
+    if (e.u.toLowerCase() === lo) return rank;
+    if (e.w >= worth) rank++;
+  }
+  return rank;
+}
+
+async function loadSharedBoard() {
+  if (!CONFIG.leaderboardRepo) return;
+  try {
+    const res = await fetch('https://api.github.com/repos/' + CONFIG.leaderboardRepo + '/contents/leaderboard.json',
+      { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) return;
+    const j = await res.json();
+    const raw = j.content || '';
+    const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/\s/g, '')), (c) => c.charCodeAt(0))));
+    if (Array.isArray(json)) { sharedBoard = json.filter((e) => e && e.u && Number.isFinite(e.w)); renderBoard(); }
+  } catch (e) { /* shared board is optional */ }
+}
+
+/* --------------------------- owner admin sync ------------------------- */
+function adminState() { return store.get('gw_admin', null); }
+
+async function pushSharedBoard() {
+  const adm = adminState();
+  const status = $('ab-status');
+  if (!adm || !adm.repo || !adm.token) { if (status) status.textContent = 'Save a repo and token first.'; return; }
+  const board = mergedBoard().slice(0, 500).map(({ u, w, t }) => ({ u: u, w: w, t: t }));
+  const body = JSON.stringify({ updated: Date.now(), entries: board });
+  const content = btoa(String.fromCharCode(...new TextEncoder().encode(body)));
+  try {
+    let sha = null;
+    const cur = await fetch('https://api.github.com/repos/' + adm.repo + '/contents/leaderboard.json',
+      { headers: { Authorization: 'Bearer ' + adm.token, Accept: 'application/vnd.github+json' } });
+    if (cur.status === 200) sha = (await cur.json()).sha;
+    else if (cur.status !== 404) throw new Error('read ' + cur.status);
+    const res = await fetch('https://api.github.com/repos/' + adm.repo + '/contents/leaderboard.json', {
+      method: 'PUT',
+      headers: { Authorization: 'Bearer ' + adm.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: 'GitWorth leaderboard update (' + board.length + ' entries)',
+        content: content,
+        sha: sha || undefined
+      })
+    });
+    if (!res.ok) throw new Error('write ' + res.status);
+    if (status) status.textContent = 'Synced ' + board.length + ' entries to ' + adm.repo + ' at ' + fmtTime(Date.now()) + '.';
+  } catch (e) {
+    if (status) status.textContent = 'Sync failed: ' + e.message;
+  }
+}
+
+function buildAdminBar() {
+  const adm = adminState();
+  if (!location.search.includes('admin=1') && !adm) return;
+  const bar = $('adminbar');
+  bar.hidden = false;
+  bar.innerHTML =
+    '<button class="ab-close" type="button" id="ab-close" aria-label="Close admin bar">×</button>' +
+    '<h3>Owner admin — shared leaderboard</h3>' +
+    '<div class="ab-row"><input id="ab-repo" placeholder="owner/repo (public)" value="' + esc(adm && adm.repo || '') + '">' +
+    '<input id="ab-token" type="password" placeholder="fine-grained token (this browser only)" autocomplete="off"></div>' +
+    '<div class="ab-row"><button class="btn btn-ghost" type="button" id="ab-save">Save locally</button>' +
+    '<button class="btn btn-solid" type="button" id="ab-sync">Sync board now</button></div>' +
+    '<p>Token is stored only in this browser and never shipped to visitors. Use a fine-grained token with <b>Contents: read &amp; write</b> scoped to the leaderboard repo only.</p>' +
+    '<div class="ab-status" id="ab-status"></div>';
+  $('ab-close').addEventListener('click', () => { bar.hidden = true; });
+  $('ab-save').addEventListener('click', () => {
+    store.set('gw_admin', { repo: $('ab-repo').value.trim(), token: $('ab-token').value.trim() });
+    $('ab-status').textContent = 'Saved in this browser.';
+  });
+  $('ab-sync').addEventListener('click', pushSharedBoard);
+  if (adm && adm.repo) CONFIG.leaderboardRepo = adm.repo;
+}
+
+/* ------------------------------ rendering ----------------------------- */
+let lastPayload = null;
+let lastLogin = '';
+let rankCache = 0;
+
+function renderResult(payload, opts) {
+  const raw = payload.raw;
+  lastPayload = payload;
+  lastLogin = raw.login;
+
+  $('result').hidden = false;
+  $('rc-avatar').src = 'https://github.com/' + encodeURIComponent(raw.login) + '.png?size=160';
+  $('rc-avatar').alt = raw.login + "'s avatar";
+  $('rc-name').textContent = raw.name || raw.login;
+  $('rc-login').textContent = '@' + raw.login + (raw.capped ? ' · first 1,000 repos counted' : '');
+  $('rc-ext').href = 'https://github.com/' + encodeURIComponent(raw.login);
+
+  rankCache = rankInBoard(raw.login, payload.total);
+  $('rc-sub').innerHTML = 'estimated worth · <b>#' + rankCache + '</b> on the board';
+
+  countUp($('rc-fig'), payload.total);
+  const worthEl = $('rc-worth');
+  worthEl.classList.remove('anim');
+  void worthEl.offsetWidth; /* restart the coin-flip animation */
+  worthEl.classList.add('anim');
+
+  const p = payload.parts;
+  $('rc-break').innerHTML =
+    '<div><dt>Starting value</dt><dd>' + fmtMoneyCents(p.start) + '</dd></div>' +
+    '<div><dt>Repository stars<small>$1,312.50 × √' + fmtInt(raw.stars) + ' · ' + fmtInt(raw.stars) + ' stars on own repos</small></dt><dd>' + fmtMoneyCents(p.stars) + '</dd></div>' +
+    '<div><dt>Contributions<small>$700 × √' + fmtInt(raw.contribs) + ' · ' + fmtInt(raw.contribs) + ' in last 12 months</small></dt><dd>' + fmtMoneyCents(p.contrib) + '</dd></div>' +
+    '<div><dt>Followers<small>$1,050 × √' + fmtInt(raw.followers) + '</small></dt><dd>' + fmtMoneyCents(p.followers) + '</dd></div>' +
+    '<div><dt>Account age<small>$2,187.50 × ' + payload.years.toFixed(1) + ' years</small></dt><dd>' + fmtMoneyCents(p.age) + '</dd></div>' +
+    '<div><dt>Total</dt><dd class="total">' + fmtMoney(payload.total) + '</dd></div>';
+
+  $('rc-stats').innerHTML =
+    '<span class="stat">' + ICON.star + '<b>' + fmtInt(raw.stars) + '</b> stars</span>' +
+    '<span class="stat">' + ICON.calendar + '<b>' + fmtInt(raw.contribs) + '</b> contributions / 12 mo</span>' +
+    '<span class="stat">' + ICON.users + '<b>' + fmtInt(raw.followers) + '</b> followers</span>' +
+    '<span class="stat">' + ICON.clock + '<b>' + payload.years.toFixed(1) + '</b> years on GitHub</span>';
+
+  const cachedBadge = $('rc-cached');
+  if (opts && opts.cached) {
+    cachedBadge.hidden = false;
+    cachedBadge.textContent = 'cached ' + fmtTime(opts.cachedAt) + ' · GitHub data refreshes after 24h';
+  } else {
+    cachedBadge.hidden = true;
+  }
+
+  const note = $('rc-note');
+  note.hidden = true;
+  note.className = 'rc-note';
+  if (raw.contribsSource === null) {
+    note.hidden = false; note.classList.add('warn');
+    note.textContent = 'Contribution calendar was unavailable just now — counted as 0. Hit “Re-check” in a minute.';
+  } else if (raw.capped) {
+    note.hidden = false;
+    note.textContent = 'This profile has a lot of repos — only the most recent 1,000 were counted.';
+  } else if (opts && opts.stale) {
+    note.hidden = false;
+    note.textContent = 'This is a cached score from earlier today. Hit “Re-check” for a fresh one.';
+  }
+
+  renderBoard();
+}
+
+function countUp(el, target) {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) { el.textContent = fmtInt(target); return; }
+  const t0 = performance.now(), dur = 950, from = 0;
+  function frame(t) {
+    const k = Math.min(1, (t - t0) / dur);
+    const eased = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmtInt(from + (target - from) * eased);
+    if (k < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ------------------------------ lookup flow --------------------------- */
+const VALID_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,37}[A-Za-z0-9]$|^[A-Za-z0-9]$/;
+
+async function lookup(login, opts) {
+  const force = opts && opts.force;
+  const btn = document.querySelector('#lookup-form .primary');
+  const input = $('username-input');
+  const err = $('hero-error');
+
+  login = login.trim();
+  if (!VALID_LOGIN.test(login)) {
+    err.hidden = false;
+    err.textContent = login ? 'That doesn\u2019t look like a GitHub username.' : 'Type a GitHub username first.';
+    if (!login) { $('hero-lookup').classList.add('shake'); setTimeout(() => $('hero-lookup').classList.remove('shake'), 450); }
+    input.focus();
+    return;
+  }
+  err.hidden = true;
+
+  const fresh = !force && getCache(login);
+  if (fresh) {
+    renderResult(fresh.payload, { cached: true, cachedAt: fresh.t });
+    document.body.classList.add('profile');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+  try {
+    const user = await fetchUser(login);
+    const starsInfo = await fetchStars(login);
+    const contribs = await fetchContribs(login);
+
+    const raw = {
+      login: user.login,
+      name: user.name || '',
+      createdAt: user.created_at,
+      followers: user.followers || 0,
+      stars: starsInfo.stars,
+      capped: starsInfo.capped,
+      contribs: contribs.n,
+      contribsSource: contribs.source
+    };
+    const payload = computeWorth(raw);
+    store.set(cacheKey(login), { t: Date.now(), payload: payload });
+    upsertLocal(user.login, payload.total);
+
+    renderResult(payload, { cached: false });
+    document.body.classList.add('profile');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (adminState() && adminState().repo) pushSharedBoard();
+    loadSharedBoard();
+  } catch (e) {
+    let msg = 'Couldn\u2019t reach GitHub — check your connection and try again.';
+    if (e instanceof ApiError) {
+      if (e.status === 404) msg = 'No GitHub user named “' + login + '”.';
+      else if (e.status === 403 || e.status === 429) {
+        msg = 'GitHub\u2019s API limit was hit from your network. Try again after ' +
+          (e.reset ? fmtTime(e.reset * 1000) : 'the top of the hour') + '.';
+        if (!CONFIG.githubToken) msg += ' (Site owners can raise limits with a read-only token — see README.)';
+      } else if (e.status === 401) msg = 'The configured GitHub token is invalid — check CONFIG.';
+      else msg = 'GitHub said ' + e.status + ' — try again in a moment.';
+    }
+    err.hidden = false;
+    err.textContent = msg;
+    $('result').hidden = !lastPayload;
+    if (!lastPayload) document.body.classList.remove('profile');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Calculate'; }
+    input.value = '';
+  }
+}
+
+/* ------------------------------ sharing ------------------------------- */
+function shareText() {
+  if (!lastPayload) return '';
+  return 'My GitHub worth: ' + fmtMoney(lastPayload.total) + ' · ' + lastLogin +
+    ' — what\u2019s yours? ' + location.origin + location.pathname + '#/u/' + lastLogin;
+}
+async function shareCard() {
+  const text = shareText();
+  if (!text) return;
+  if (navigator.share) {
+    try { await navigator.share({ title: 'GitWorth', text: text }); return; } catch (e) { /* cancelled */ }
+  }
+  try { await navigator.clipboard.writeText(text); toast('Copied to clipboard.'); }
+  catch (e) { toast('Sharing isn\u2019t available here — copy the address bar link.'); }
+}
+async function copyResult() {
+  const text = shareText();
+  if (!text) return;
+  try { await navigator.clipboard.writeText(text); toast('Copied to clipboard.'); }
+  catch (e) { toast('Copy blocked by the browser — select the text manually.'); }
+}
+
+let toastTimer = 0;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+}
+
+/* ------------------------------- routing ------------------------------ */
+function parseUser() {
+  const q = new URLSearchParams(location.search).get('u');
+  if (q) {
+    const m = String(q).match(/\/u\/([A-Za-z0-9-]{1,39})/);
+    if (m) { history.replaceState(null, '', location.pathname + '#/u/' + m[1]); return m[1]; }
+    history.replaceState(null, '', location.pathname);
+  }
+  const h = location.hash.match(/^#\/u\/([A-Za-z0-9-]{1,39})$/);
+  return h ? h[1] : null;
+}
+
+function route() {
+  const user = parseUser();
+  if (user) lookup(user);
+}
+
+/* ------------------------------- finish ------------------------------- */
+function applyFinish(name) {
+  document.documentElement.className = name === 'gold' ? 'finish-gold' : name === 'silver' ? 'finish-silver' : '';
+  document.querySelectorAll('.swatch').forEach((b) => {
+    const on = b.dataset.finish === name;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  store.set('gw_finish', name);
+}
+
+/* ------------------------------- config UI ---------------------------- */
+function fillConfigUI() {
+  if (CONFIG.ownerUrl) {
+    const a = $('gh-link');
+    a.hidden = false;
+    a.href = CONFIG.ownerUrl;
+  }
+  if (CONFIG.telegramUrl) {
+    const a = $('tg-link');
+    a.hidden = false;
+    a.href = CONFIG.telegramUrl;
+  }
+  if (CONFIG.xHandle) {
+    const a = $('x-link');
+    a.hidden = false;
+    a.href = 'https://x.com/' + CONFIG.xHandle.replace(/^@/, '');
+    a.textContent = 'Follow @' + CONFIG.xHandle.replace(/^@/, '');
+  }
+  if (CONFIG.coffeeUrl) { $('coffee-link').hidden = false; $('coffee-link').href = CONFIG.coffeeUrl; }
+  const credit = $('foot-credit');
+  const by = CONFIG.ownerName
+    ? 'Built by <b>' + (CONFIG.ownerUrl ? '<a href="' + esc(CONFIG.ownerUrl) + '" rel="noopener">' + esc(CONFIG.ownerName) + '</a>' : esc(CONFIG.ownerName)) + '</b>'
+    : '';
+  const tg = CONFIG.telegramUrl ? ' · <a href="' + esc(CONFIG.telegramUrl) + '" rel="noopener">Telegram</a>' : '';
+  const insp = ' · inspired by the original <a href="https://my.gitworth.workers.dev" rel="noopener">GitWorth</a>';
+  credit.innerHTML = (by ? by + tg + insp + '.' : 'A playful tribute' + insp + ' by Avinash.');
+}
+
+function fillChallengeAvatars() {
+  const picks = ['torvalds', 'karpathy', 'gaearon', 'sharkdp', 'antirez'];
+  $('ch-avatars').innerHTML = picks.map((u) =>
+    '<button type="button" data-user="' + u + '" aria-label="Explore @' + u + '" title="@' + u + '">' +
+    '<img alt="" loading="lazy" width="52" height="52" src="https://github.com/' + u + '.png?size=104"></button>'
+  ).join('');
+}
+
+/* --------------------------- 3D motion layer -------------------------- */
+const REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+/* Floating copper coins rendered with a tiny hand-rolled perspective
+   projector — pure canvas, no libraries. Coins spin in 3D, drift upward
+   through a depth field, and the whole scene parallaxes with the pointer. */
+function startBg3d() {
+  const canvas = $('bg3d');
+  if (!canvas || REDUCED) { if (canvas) canvas.style.display = 'none'; return; }
+  const ctx = canvas.getContext('2d');
+  const TAU = Math.PI * 2;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  let W = 0, H = 0;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = canvas.getBoundingClientRect();
+    W = r.width; H = r.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const mobile = window.matchMedia('(max-width: 640px)').matches;
+  function spawnCoin(init) {
+    return {
+      x: rnd(-1.55, 1.55), y: init ? rnd(-1.05, 1.05) : 1.3, z: rnd(0.15, 1),
+      r: rnd(26, 84), rot: rnd(0, TAU), spin: rnd(0.15, 0.7) * (Math.random() < 0.5 ? -1 : 1),
+      vy: rnd(0.045, 0.14), sway: rnd(0, TAU), tilt: rnd(-0.45, 0.45)
+    };
+  }
+  const coins = Array.from({ length: mobile ? 9 : 14 }, () => spawnCoin(true));
+  const dust = Array.from({ length: mobile ? 26 : 46 }, () => ({
+    x: rnd(-1.7, 1.7), y: rnd(-1, 1), z: rnd(0, 1),
+    s: rnd(0.6, 2.2), vx: rnd(-0.015, 0.015), vy: rnd(0.008, 0.045)
+  }));
+
+  let mx = 0.5, my = 0.5, cx = 0, cy = 0;
+  window.addEventListener('pointermove', (e) => {
+    mx = e.clientX / Math.max(1, window.innerWidth);
+    my = e.clientY / Math.max(1, window.innerHeight);
+  }, { passive: true });
+
+  const F = 1.5; /* focal length for the perspective divide */
+  function project(p) {
+    const s = F / (F + p.z);
+    return {
+      x: W / 2 + p.x * (W / 2) * s + cx * (1 - s),
+      y: H / 2 + p.y * (H / 2) * s + cy * (1 - s),
+      s: s
+    };
+  }
+
+  function frame(now) {
+    if (!document.hidden) {
+      const dt = Math.min(0.05, (now - (frame.t || now)) / 1000);
+      frame.t = now;
+      cx += ((mx - 0.5) * 36 - cx) * 0.05;
+      cy += ((my - 0.5) * 24 - cy) * 0.05;
+      ctx.clearRect(0, 0, W, H);
+
+      for (const d of dust) {
+        d.y -= d.vy * dt * 4; d.x += d.vx * dt * 4;
+        if (d.y < -1.05) { d.y = 1.05; d.x = rnd(-1.7, 1.7); }
+        const P = project(d);
+        ctx.globalAlpha = 0.10 + 0.22 * (1 - d.z);
+        ctx.fillStyle = '#ffc79e';
+        ctx.beginPath(); ctx.arc(P.x, P.y, d.s * P.s, 0, TAU); ctx.fill();
+      }
+
+      coins.sort((a, b) => b.z - a.z); /* paint far → near */
+      for (const c of coins) {
+        c.y -= c.vy * dt * 2.2; c.rot += c.spin * dt; c.sway += dt;
+        c.x += Math.sin(c.sway) * 0.001;
+        if (c.y < -1.35) Object.assign(c, spawnCoin(false));
+        const P = project(c);
+        const R = c.r * P.s;
+        const squash = Math.max(0.1, Math.abs(Math.cos(c.rot)));
+        const fade = Math.max(0, Math.min(1, (1.3 - Math.abs(c.y)) / 0.45));
+        ctx.save();
+        ctx.translate(P.x, P.y);
+        ctx.rotate(c.tilt * 0.35);
+        ctx.globalAlpha = (0.14 + 0.34 * (1 - c.z)) * fade;
+        const g = ctx.createLinearGradient(-R * squash, -R, R * squash, R);
+        g.addColorStop(0, '#a25d39'); g.addColorStop(0.38, '#ffc79e');
+        g.addColorStop(0.71, '#ae5730'); g.addColorStop(1, '#e7976a');
+        ctx.beginPath(); ctx.ellipse(0, 0, R * squash, R, 0, 0, TAU);
+        ctx.fillStyle = g; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, 0, R * squash * 0.6, R * 0.6, 0, 0, TAU);
+        ctx.strokeStyle = 'rgba(255,237,199,.5)';
+        ctx.lineWidth = Math.max(1, 2 * P.s);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* Pointer-tracking 3D tilt with a glare that follows the cursor. */
+function attachTilt(el, maxDeg) {
+  if (!el || REDUCED || COARSE) return;
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width;
+    const py = (e.clientY - r.top) / r.height;
+    el.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+    el.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+    el.classList.add('tilting');
+    el.style.transform = 'perspective(900px) rotateY(' + ((px - 0.5) * 2 * maxDeg).toFixed(2) + 'deg) rotateX(' + ((0.5 - py) * 2 * maxDeg).toFixed(2) + 'deg)';
+  });
+  el.addEventListener('pointerleave', () => {
+    el.classList.remove('tilting');
+    el.style.transform = '';
+  });
+}
+
+/* Hero headline: layered depth that leans toward the pointer. */
+function setupHeroParallax() {
+  if (REDUCED || COARSE) return;
+  const hero = document.querySelector('.hero');
+  const spans = document.querySelectorAll('.hero h1 span');
+  if (!hero || spans.length < 3) return;
+  const mobile = window.matchMedia('(max-width: 640px)').matches;
+  const base = mobile ? [8, 16, 26] : [28, 52, 80];
+  let raf = 0, tx = 0, ty = 0;
+  hero.addEventListener('pointermove', (e) => {
+    const r = hero.getBoundingClientRect();
+    tx = (e.clientX - r.left) / r.width - 0.5;
+    ty = (e.clientY - r.top) / r.height - 0.5;
+    if (!raf) raf = requestAnimationFrame(() => {
+      raf = 0;
+      spans.forEach((s, i) => {
+        s.style.transform = 'translateZ(' + base[i] + 'px) rotateY(' + (tx * 7).toFixed(2) + 'deg) rotateX(' + (-ty * 5).toFixed(2) + 'deg)';
+      });
+    });
+  });
+  hero.addEventListener('pointerleave', () => {
+    spans.forEach((s, i) => { s.style.transform = 'translateZ(' + base[i] + 'px)'; });
+  });
+}
+
+/* Sections rise into place as they enter the viewport. */
+function revealOnScroll() {
+  if (!('IntersectionObserver' in window) || REDUCED) return;
+  const targets = document.querySelectorAll('.challenge, .board, .how, .foot');
+  targets.forEach((el) => el.classList.add('sect'));
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  targets.forEach((el) => io.observe(el));
+}
+
+/* -------------------------------- wiring ------------------------------ */
+function wire() {
+  $('lookup-form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const v = $('username-input').value.trim();
+    if (!v) { lookup(''); return; }
+    location.hash = '#/u/' + v;
+  });
+
+  $('chips').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-user]');
+    if (b) location.hash = '#/u/' + b.dataset.user;
+  });
+  $('ch-avatars').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-user]');
+    if (b) location.hash = '#/u/' + b.dataset.user;
+  });
+
+  $('finish').addEventListener('click', (ev) => {
+    const b = ev.target.closest('.swatch');
+    if (b) applyFinish(b.dataset.finish);
+  });
+
+  $('btn-share').addEventListener('click', shareCard);
+  $('btn-copy').addEventListener('click', copyResult);
+  $('btn-recheck').addEventListener('click', () => { if (lastLogin) lookup(lastLogin, { force: true }); });
+  $('btn-check').addEventListener('click', () => {
+    document.querySelector('#top').scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => $('username-input').focus(), 400);
+  });
+
+  window.addEventListener('hashchange', route);
+
+  if (CONFIG.githubToken) {
+    console.warn('[GitWorth] A GitHub token is embedded in this page. ' +
+      'Everyone who opens the site can read it. Make sure it is fine-grained, read-only and limited to public data.');
+  }
+}
+
+/* --------------------------------- init ------------------------------- */
+applyFinish(store.get('gw_finish', 'copper'));
+fillConfigUI();
+fillChallengeAvatars();
+buildAdminBar();
+renderBoard();
+loadSharedBoard();
+startBg3d();
+setupHeroParallax();
+revealOnScroll();
+attachTilt($('result-card'), 7);
+wire();
+route();
+
+</script>
+</body>
+</html>
