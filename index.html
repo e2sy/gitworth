@@ -692,6 +692,11 @@ const CONFIG = {
      Use a token scoped to public repo read access ONLY — never a token
      that can write to your account.                                      */
   githubToken: '',
+  /* OPTIONAL: base URL of your own API proxy (e.g. a Cloudflare Worker —
+     see README "Never hit the rate limit again"). When set, all GitHub
+     API calls go through it instead of api.github.com directly, so the
+     rate limit is YOUR worker's (with server-side token + caching).     */
+  apiBase: '',
   /* OPTIONAL shared leaderboard: 'owner/repo' of a PUBLIC GitHub repo
      whose leaderboard.json acts as the shared board. Visitors read it;
      you (the owner) push updates from your own browser via ?admin=1
@@ -783,13 +788,37 @@ function fetchT(url, opts, ms) {
     .finally(() => clearTimeout(timer));
 }
 
+const API = CONFIG.apiBase || 'https://api.github.com';
+
+/* Conditional-request cache: GitHub answers a stored ETag with 304 Not
+   Modified and those responses do NOT count against the rate limit, so
+   revisiting a profile (or re-walking its repo pages) costs nothing.
+   Bodies live in localStorage keyed by full URL. */
+const etagCache = {
+  get(url) { return store.get('gw_etag:' + url, null); },
+  put(url, etag, body) {
+    try {
+      const keys = Object.keys(localStorage).filter((k) => k.indexOf('gw_etag:') === 0);
+      while (keys.length > 80) { localStorage.removeItem(keys.shift()); }
+    } catch (e) { /* ignore */ }
+    store.set('gw_etag:' + url, { e: etag, b: body, t: Date.now() });
+  }
+};
+
 async function gh(path, opts) {
-  const res = await fetchT('https://api.github.com' + path, opts);
+  const url = API + path;
+  const cached = etagCache.get(url);
+  const headers = apiHeaders(opts && opts.headers);
+  if (cached && cached.e) headers['If-None-Match'] = cached.e;
+  const res = await fetchT(url, Object.assign({}, opts || {}, { headers: headers }));
+  if (res.status === 304 && cached) return cached.b;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const reset = Number(res.headers.get('x-ratelimit-reset') || 0);
     throw new ApiError(res.status, reset, data);
   }
+  const etag = res.headers.get('etag');
+  if (etag) etagCache.put(url, etag, data);
   return data;
 }
 
@@ -798,21 +827,19 @@ async function fetchUser(login) {
 }
 
 /* Sum stargazers over the user's own public repos (forks excluded).
-   Walks pagination up to 10 pages (1,000 repos) — plenty for a fun score. */
+   Walks pagination — 3 pages (300 repos) without a token to conserve the
+   60/hour anonymous budget, 10 with one. Every page is ETag-cached, so
+   repeat lookups of the same user are free. */
 async function fetchStars(login) {
+  const MAX_PAGES = CONFIG.githubToken ? 10 : 3;
   let stars = 0, page = 1, capped = false, pages = 1;
-  for (; page <= 10; page++) {
-    const res = await fetchT('https://api.github.com/users/' + encodeURIComponent(login) +
-      '/repos?per_page=100&type=owner&sort=pushed&page=' + page, { headers: apiHeaders() });
-    if (!res.ok) {
-      const reset = Number(res.headers.get('x-ratelimit-reset') || 0);
-      throw new ApiError(res.status, reset, null);
-    }
-    const repos = await res.json();
+  for (; page <= MAX_PAGES; page++) {
+    const repos = await gh('/users/' + encodeURIComponent(login) +
+      '/repos?per_page=100&type=owner&sort=pushed&page=' + page);
     for (const r of repos) if (!r.fork) stars += r.stargazers_count || 0;
     if (repos.length < 100) break;
-    if (page === 10) capped = true;
-    pages++;
+    if (page === MAX_PAGES) capped = true;
+    pages = page + 1;
   }
   return { stars, capped, pages };
 }
@@ -941,7 +968,7 @@ function rankInBoard(login, worth) {
 async function loadSharedBoard() {
   if (!CONFIG.leaderboardRepo) return;
   try {
-    const res = await fetch('https://api.github.com/repos/' + CONFIG.leaderboardRepo + '/contents/leaderboard.json',
+    const res = await fetch(API + '/repos/' + CONFIG.leaderboardRepo + '/contents/leaderboard.json',
       { headers: { Accept: 'application/vnd.github+json' } });
     if (!res.ok) return;
     const j = await res.json();
@@ -963,11 +990,11 @@ async function pushSharedBoard() {
   const content = btoa(String.fromCharCode(...new TextEncoder().encode(body)));
   try {
     let sha = null;
-    const cur = await fetch('https://api.github.com/repos/' + adm.repo + '/contents/leaderboard.json',
+    const cur = await fetch(API + '/repos/' + adm.repo + '/contents/leaderboard.json',
       { headers: { Authorization: 'Bearer ' + adm.token, Accept: 'application/vnd.github+json' } });
     if (cur.status === 200) sha = (await cur.json()).sha;
     else if (cur.status !== 404) throw new Error('read ' + cur.status);
-    const res = await fetch('https://api.github.com/repos/' + adm.repo + '/contents/leaderboard.json', {
+    const res = await fetch(API + '/repos/' + adm.repo + '/contents/leaderboard.json', {
       method: 'PUT',
       headers: { Authorization: 'Bearer ' + adm.token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1139,20 +1166,34 @@ async function lookup(login, opts) {
     if (adminState() && adminState().repo) pushSharedBoard();
     loadSharedBoard();
   } catch (e) {
-    let msg = 'Couldn\u2019t reach GitHub — check your connection and try again.';
-    if (e instanceof ApiError) {
-      if (e.status === 404) msg = 'No GitHub user named “' + login + '”.';
-      else if (e.status === 403 || e.status === 429) {
-        msg = 'GitHub\u2019s API limit was hit from your network. Try again after ' +
-          (e.reset ? fmtTime(e.reset * 1000) : 'the top of the hour') + '.';
-        if (!CONFIG.githubToken) msg += ' (Site owners can raise limits with a read-only token — see README.)';
-      } else if (e.status === 401) msg = 'The configured GitHub token is invalid — check CONFIG.';
-      else msg = 'GitHub said ' + e.status + ' — try again in a moment.';
+    /* Rate-limited but this browser already calculated this user once?
+       Serve the stale result instead of a dead end. */
+    const stale = e instanceof ApiError && (e.status === 403 || e.status === 429)
+      ? store.get(cacheKey(login), null) : null;
+    if (stale && stale.payload) {
+      renderResult(stale.payload, { cached: true, cachedAt: stale.t, stale: true });
+      document.body.classList.add('profile');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      err.hidden = false;
+      err.textContent = 'GitHub\u2019s API limit was hit — showing ' + login +
+        '\u2019s last calculated worth (from ' + fmtTime(stale.t) + '). Fresh numbers ' +
+        (e.reset ? 'available after ' + fmtTime(e.reset * 1000) : 'at the top of the hour') + '.';
+    } else {
+      let msg = 'Couldn\u2019t reach GitHub — check your connection and try again.';
+      if (e instanceof ApiError) {
+        if (e.status === 404) msg = 'No GitHub user named \u201c' + login + '\u201d.';
+        else if (e.status === 403 || e.status === 429) {
+          msg = 'GitHub\u2019s API limit was hit from your network. Try again after ' +
+            (e.reset ? fmtTime(e.reset * 1000) : 'the top of the hour') + '.';
+          if (!CONFIG.githubToken) msg += ' (Site owners can raise limits with a read-only token — see README.)';
+        } else if (e.status === 401) msg = 'The configured GitHub token is invalid — check CONFIG.';
+        else msg = 'GitHub said ' + e.status + ' — try again in a moment.';
+      }
+      err.hidden = false;
+      err.textContent = msg;
+      $('result').hidden = !lastPayload;
+      if (!lastPayload) document.body.classList.remove('profile');
     }
-    err.hidden = false;
-    err.textContent = msg;
-    $('result').hidden = !lastPayload;
-    if (!lastPayload) document.body.classList.remove('profile');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Calculate'; }
     setCoinLoading(false);
