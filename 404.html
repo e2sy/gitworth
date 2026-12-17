@@ -6,15 +6,18 @@
 <title>GitWorth · redirecting…</title>
 <meta name="robots" content="noindex">
 <script>
-/* GitHub Pages pretty-URL shim: /u/<name> forwards to the SPA route */
+/* GitHub Pages pretty-URL shim: /u/<name> forwards to the SPA route.
+   Base-aware: works on project pages (username.github.io/repo/u/name)
+   and on user sites (username.github.io/u/name). */
 (function () {
   var m = location.pathname.replace(/\/+$/, "").match(/\/u\/([A-Za-z0-9-]{1,39})$/);
-  if (m) { location.replace(location.origin + "/?u=/u/" + m[1]); return; }
-  location.replace(location.origin + "/");
+  var base = m ? location.pathname.replace(/\/u\/.*$/, "") : location.pathname.replace(/\/+$/, "");
+  if (m) { location.replace(location.origin + base + "/?u=/u/" + m[1]); return; }
+  location.replace(location.origin + base + "/");
 })();
 </script>
 </head>
 <body>
-<p style="font-family:sans-serif;padding:2rem">Redirecting to <a href="/">GitWorth</a>…</p>
+<p style="font-family:sans-serif;padding:2rem">Redirecting to <a href="./">GitWorth</a>…</p>
 </body>
 </html>
