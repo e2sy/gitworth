@@ -735,8 +735,21 @@ async function fetchContribs(login) {
     if (res.ok) {
       const j = await res.json();
       if (j && Array.isArray(j.contributions)) {
+        /* API returns weekly rows: [[{date, count}, …], …]. Stay tolerant of
+           the other shapes seen in the wild: [date, count] pairs and flat
+           day objects — one unknown shape must never zero a profile. */
         let n = 0;
-        for (const [d, c] of j.contributions) if (Date.parse(d) >= cutoff) n += c || 0;
+        for (const item of j.contributions) {
+          if (Array.isArray(item) && typeof item[0] === 'string') {
+            if (Date.parse(item[0]) >= cutoff) n += item[1] || 0;
+          } else if (Array.isArray(item)) {
+            for (const day of item) {
+              if (day && typeof day.date === 'string' && Date.parse(day.date) >= cutoff) n += day.count || 0;
+            }
+          } else if (item && typeof item.date === 'string') {
+            if (Date.parse(item.date) >= cutoff) n += item.count || 0;
+          }
+        }
         return { n, source: 'rschristian' };
       }
     }
